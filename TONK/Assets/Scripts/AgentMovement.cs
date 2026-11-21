@@ -2,6 +2,13 @@ using UnityEngine;
 
 public abstract class AgentMovement : MonoBehaviour, IDamageable
 {
+    public static int MAX_HEALTH = 100;
+    public float HEALTH_MODIFIER = 1;
+    public TankState state;
+    public MultiAgent agent;
+    public ROLE role;
+    public int team;
+
     public int health = 100;
     public float moveSpeed = 5f;
     public float rotationSpeed = 180f;
@@ -34,6 +41,12 @@ public abstract class AgentMovement : MonoBehaviour, IDamageable
         obstacleFilter = new ContactFilter2D();
         obstacleFilter.SetLayerMask(obstacleMask);
         obstacleFilter.useTriggers = false;
+
+        state = new TankState(transform.position, health, role);
+
+        agent = GetComponent<MultiAgent>();
+
+        agent.state = state;
     }
 
     protected virtual void Update()
@@ -44,8 +57,15 @@ public abstract class AgentMovement : MonoBehaviour, IDamageable
         }
 
         AgentBehaviour();
+
+        UpdateState();
     }
 
+    protected void UpdateState()
+    {
+        state.position = transform.position;
+        state.health = health;
+    }
     protected abstract void AgentBehaviour();
 
     protected void MoveForward(float amount)
@@ -170,6 +190,8 @@ public abstract class AgentMovement : MonoBehaviour, IDamageable
     public virtual void OnHit(int damage)
     {
         health -= damage;
+
+
 
         if (health <= 0)
         {
