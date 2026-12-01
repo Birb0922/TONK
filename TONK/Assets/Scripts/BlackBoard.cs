@@ -1,3 +1,4 @@
+
 using NUnit.Framework;
 using System;
 using System.Collections;
@@ -18,22 +19,52 @@ using UnityEngine;
  */
 public class BlackBoard
 {
-    public List<TankState> tankStates; // stores lists giving attributes of each team on team
-    public List<TankState> enemySightings; // stores enemies that the "team" can see
-    public List<Auction> auctions; // stores auctions that tanks have called
+    public List<TankState> tankStates = new List<TankState>(); // stores lists giving attributes of each tank on team
+    public List<TankState> enemySightings = new List<TankState>(); // stores enemies that the "team" can see
+    public List<Auction> auctions = new List<Auction>(); // stores auctions that tanks have called
 
-    public void AddTankState(TankState  state)
+    public void Initialize()
     {
-        tankStates.Add(state);
+        if (tankStates == null)
+            tankStates = new List<TankState>();
+
+        if (enemySightings == null)
+            enemySightings = new List<TankState>();
+
+        if (auctions == null)
+            auctions = new List<Auction>();
     }
+
+    public void AddTankState(TankState state)
+    {
+        if (!tankStates.Exists(t => t.GetId() == state.GetId()))
+        {
+            tankStates.Add(state);
+        }
+    }
+
     public void RemoveTankState(TankState state)
     {
         tankStates.Remove(state);
     }
+
     public void AddEnemySighting(TankState state)
     {
-        enemySightings.Add(state);
+        // Check if enemy is already on the board
+        TankState existing = enemySightings.Find(
+            e => e.GetId() == state.GetId());
+
+        if (existing == null)
+        {
+            enemySightings.Add(state);
+        }
+        else
+        {
+            existing.position = state.position;
+            existing.health = state.health;
+        }
     }
+
     public void RemoveEnemySighting(TankState state)
     {
         enemySightings.Remove(state);
@@ -46,21 +77,27 @@ public class BlackBoard
 
     public void HandleAuction(Auction auction)
     {
-        TankState winner = auction.GetWinner().bidder;
+        Bid winningBid = auction.GetWinner();
+
+        if (winningBid == null)
+            return;
+
+        TankState winner = winningBid.bidder;
 
         // assign winner new target from auction
         winner.target = auction.auctionTarget;
         winner.isAssigned = true;
-
     }
+
     public TankState GetTankState(int id)
     {
         return tankStates.Find(t => t.GetId() == id);
     }
 }
 
+
 /*  CLASS AUCTION
- *  This will be the basis for all types of requests made my tanks 
+ *  This will be the basis for all types of requests made by tanks
  *  When a tank needs help or requires the utility of another tank, it will create an auction
  *  Here is what auctions can do:
  *  -   An auction can be to request backup by any other tank
@@ -74,28 +111,42 @@ public class Auction
     public int auctionId;
     public TankState requester; // this is the ID of the tank who is calling
 
-    public List<Bid> bids; // all of the active bids for this auction
+    public List<Bid> bids; // all of the active bids that teammates have created
 
     public Vector2 auctionTarget;
 
-    public Auction (int id, TankState requester, Vector2 target)
+    // MULTIAGENT ADDITION
+    public float creationTime;
+
+    public Auction(int id, TankState requester, Vector2 target)
     {
         auctionId = id;
         this.requester = requester;
         auctionTarget = target;
+
+        bids = new List<Bid>();
+
+        // Record when auction was created
+        creationTime = Time.time;
     }
 
     public Bid GetWinner() // picks the winner of the auction
     {
-        Bid bestBid = bids[0];
+        if (bids.Count == 0)
+            return null;
+
+        Bid bestBid = null;
 
         foreach (Bid bid in bids)
         {
             bool bidderIsAvailable = bid.bidder.isAssigned == false;
 
-            if (bid.bidCost < bestBid.bidCost && bidderIsAvailable)
+            if (bidderIsAvailable)
             {
-                bestBid = bid;
+                if (bestBid == null || bid.bidCost < bestBid.bidCost)
+                {
+                    bestBid = bid;
+                }
             }
         }
 
@@ -104,9 +155,19 @@ public class Auction
 
     public void AwardBidder(int bidderId)
     {
+        Bid winner = bids.Find(b => b.bidderId == bidderId);
 
+        if (winner == null || winner.bidder == null)
+            return;
+
+        if (winner.bidder.isAssigned)
+            return;
+
+        winner.bidder.target = auctionTarget;
+        winner.bidder.isAssigned = true;
     }
 }
+
 
 [Serializable]
 public class Bid
@@ -130,6 +191,7 @@ public class Bid
         // Places a bid at auction auctionId
     }
 }
+
 
 /*
  * CLASS TANKSTATE
@@ -156,7 +218,6 @@ public class TankState
         position = pos;
         this.health = health;
         this.role = role;
-
     }
 
     public int GetId()
@@ -164,6 +225,7 @@ public class TankState
         return id;
     }
 }
+
 
 public enum ROLE
 {

@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 public class NormAgent : AgentMovement
@@ -18,8 +19,18 @@ public class NormAgent : AgentMovement
     private float stuckThreshold = 0.15f;
     private float attackDistance = 10f;
 
+    // MULTIAGENT SYSTEM
+    private MultiAgent multiAgent;
+    private int reportedEnemyId = -1;
+
     protected override void AgentBehaviour()
     {
+        // Initialize MultiAgent
+        if (multiAgent == null)
+        {
+            multiAgent = GetComponent<MultiAgent>();
+        }
+
         Transform target = vision.visibleTarget;
 
         CheckIfStuck();
@@ -50,11 +61,26 @@ public class NormAgent : AgentMovement
         {
             lastKnownPosition = target.position;
 
+            // MULTIAGENT: Share spotted enemy with teammates
+            MultiAgent enemyAgent = target.GetComponent<MultiAgent>();
+
+            if (enemyAgent != null && enemyAgent.state != null &&
+                multiAgent != null)
+            {
+                enemyAgent.state.position = target.position;
+
+                if (reportedEnemyId != enemyAgent.state.GetId())
+                {
+                    multiAgent.SpotEnemy(enemyAgent.state);
+                    reportedEnemyId = enemyAgent.state.GetId();
+                }
+            }
+
             AimAt(target.position);
             ShootAt(target.position);
 
             if (!hasAttackPosition ||
-            Vector2.Distance(attackTargetPosition, target.position) > 4f)
+                Vector2.Distance(attackTargetPosition, target.position) > 4f)
             {
                 ChooseAttackPosition(target.position);
                 attackTargetPosition = target.position;
@@ -71,7 +97,40 @@ public class NormAgent : AgentMovement
             return;
         }
 
+        // Reset enemy reporting when target is lost
+        reportedEnemyId = -1;
+
         hasAttackPosition = false;
+
+        // MULTIAGENT: Check for assigned target
+        if (multiAgent != null && multiAgent.state != null)
+        {
+            if (multiAgent.state.isAssigned)
+            {
+                MoveToward(multiAgent.state.target);
+
+                if (Vector2.Distance(transform.position,
+                    multiAgent.state.target) < 1f)
+                {
+                    multiAgent.state.isAssigned = false;
+                }
+
+                return;
+            }
+        }
+
+        // MULTIAGENT: Check for shared enemy sightings
+        if (multiAgent != null && multiAgent.board != null)
+        {
+            if (multiAgent.board.enemySightings.Count > 0)
+            {
+                TankState enemy =
+                    multiAgent.board.enemySightings[0];
+
+                lastKnownPosition = enemy.position;
+                searching = true;
+            }
+        }
 
         if (isStuck)
         {
@@ -141,5 +200,4 @@ public class NormAgent : AgentMovement
         attackPosition = targetPosition + direction * attackDistance;
         hasAttackPosition = true;
     }
-
 }
