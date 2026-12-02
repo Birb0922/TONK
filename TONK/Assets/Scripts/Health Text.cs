@@ -15,9 +15,14 @@ public class HealthText : MonoBehaviour
         {
             text.text = (agent + ": " + tank.health);
         }
-        else
+        else if (player != null)
         {
             text.text = (agent + ": " + player.health);
+        }
+        else
+        {
+            // tank/player is destroyed on death, so the reference goes null
+            text.text = (agent + ": 0");
         }
     }
 }

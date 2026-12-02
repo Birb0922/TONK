@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 5594101536449554347}
   - component: {fileID: 8013351730771309910}
   - component: {fileID: 1220870129780550880}
+  - component: {fileID: 6678744754407849497}
   m_Layer: 7
   m_Name: DefensiveAgent
   m_TagString: Tanks
@@ -50,6 +51,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f1ec406f46e88474695f9ef175012288, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DefAgent
+  HEALTH_MODIFIER: 1
+  state:
+    id: 0
+    position: {x: 0, y: 0}
+    health: 0
+    role: 0
+    target: {x: 0, y: 0}
+    isAssigned: 0
+  agent: {fileID: 0}
+  role: 0
+  team: 0
   health: 100
   moveSpeed: 3
   rotationSpeed: 180
@@ -274,6 +286,34 @@ LineRenderer:
   m_UseWorldSpace: 1
   m_Loop: 0
   m_ApplyActiveColorSpace: 1
+--- !u!114 &6678744754407849497
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2165717010230242640}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd2005ce91892a444936f5700b0c922f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MultiAgent
+  state:
+    id: 0
+    position: {x: 0, y: 0}
+    health: 0
+    role: 0
+    target: {x: 0, y: 0}
+    isAssigned: 0
+  board:
+    tankStates: []
+    enemySightings: []
+    auctions: []
+  agent: {fileID: 0}
+  assignedTarget: {x: 0, y: 0}
+  costThreshold: 0
+  healthModifier: 0
+  auctionDuration: 2
 --- !u!1 &2905715164320748315
 GameObject:
   m_ObjectHideFlags: 0

@@ -107,6 +107,7 @@ GameObject:
   - component: {fileID: 571065322981733105}
   - component: {fileID: 5098739732977661017}
   - component: {fileID: 4316454186203763841}
+  - component: {fileID: 5409375330404524556}
   m_Layer: 7
   m_Name: RoutePatrolAgent
   m_TagString: Tanks
@@ -143,6 +144,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0cb22e0190a22c4b9568ec4c70c1125, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RoutePatrolAgent
+  HEALTH_MODIFIER: 1
+  state:
+    id: 0
+    position: {x: 0, y: 0}
+    health: 0
+    role: 0
+    target: {x: 0, y: 0}
+    isAssigned: 0
+  agent: {fileID: 0}
+  role: 0
+  team: 0
   health: 100
   moveSpeed: 3
   rotationSpeed: 180
@@ -382,6 +394,34 @@ LineRenderer:
   m_UseWorldSpace: 1
   m_Loop: 0
   m_ApplyActiveColorSpace: 1
+--- !u!114 &5409375330404524556
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1935033445162962698}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd2005ce91892a444936f5700b0c922f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MultiAgent
+  state:
+    id: 0
+    position: {x: 0, y: 0}
+    health: 0
+    role: 0
+    target: {x: 0, y: 0}
+    isAssigned: 0
+  board:
+    tankStates: []
+    enemySightings: []
+    auctions: []
+  agent: {fileID: 0}
+  assignedTarget: {x: 0, y: 0}
+  costThreshold: 0
+  healthModifier: 0
+  auctionDuration: 2
 --- !u!1 &3250485181957836171
 GameObject:
   m_ObjectHideFlags: 0
