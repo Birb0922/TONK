@@ -93,6 +93,18 @@ public class BlackBoard
     {
         return tankStates.Find(t => t.GetId() == id);
     }
+
+    public bool IsOnTeam(int findId)
+    {
+        foreach (TankState state in tankStates)
+        {
+            if (state.id == findId)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
 }
 
 

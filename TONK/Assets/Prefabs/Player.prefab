@@ -199,6 +199,7 @@ GameObject:
   - component: {fileID: 2569739352834383832}
   - component: {fileID: 1219336907063201791}
   - component: {fileID: 3506342748275849900}
+  - component: {fileID: 4621690682714099464}
   m_Layer: 7
   m_Name: Player
   m_TagString: Tanks
@@ -452,6 +453,33 @@ LineRenderer:
   m_UseWorldSpace: 1
   m_Loop: 0
   m_ApplyActiveColorSpace: 1
+--- !u!114 &4621690682714099464
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1924684296050996084}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd2005ce91892a444936f5700b0c922f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MultiAgent
+  state:
+    id: 0
+    position: {x: 0, y: 0}
+    health: 0
+    role: 0
+    target: {x: 0, y: 0}
+    isAssigned: 0
+  board:
+    tankStates: []
+    enemySightings: []
+    auctions: []
+  agent: {fileID: 0}
+  assignedTarget: {x: 0, y: 0}
+  costThreshold: 0
+  healthModifier: 0
 --- !u!1 &3858660881145139828
 GameObject:
   m_ObjectHideFlags: 0
