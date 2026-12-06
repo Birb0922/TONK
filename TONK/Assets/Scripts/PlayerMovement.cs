@@ -43,6 +43,8 @@ public class PlayerMovement : MonoBehaviour, IDamageable
 
         if (health <= 0)
         {
+            GameManager.Instance.PlayerDied();
+
             isDead = true;
 
             moveInput = Vector2.zero;

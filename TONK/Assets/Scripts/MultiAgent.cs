@@ -1,148 +1,198 @@
 
+using System.Collections.Generic;
 using UnityEngine;
 
 public class MultiAgent : MonoBehaviour
 {
     public TankState state;
-
     public BlackBoard board;
-
     public AgentMovement agent;
 
     public Vector2 assignedTarget;
 
-    public float costThreshold;
+    public float costThreshold = 100f;
+    public float healthModifier = 10f;
 
-    public float healthModifier;
+    public float auctionDuration = 1f;
+    public float helpRequestCooldown = 5f;
 
-    // MULTIAGENT ADDITION
-    public float auctionDuration = 2f;
+    private float lastHelpRequestTime = -10f;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    private static int nextAuctionID = 0;
+
     void Start()
     {
         agent = GetComponent<AgentMovement>();
 
-        // Initialize blackboard lists
-        board.Initialize();
+        state.team = agent.team;
 
-        // Subscribe tank to blackboard
         board.AddTankState(state);
     }
 
-    // BLACKBOARD READ/WRITE
     void Update()
     {
-        // Update tank information on blackboard
+        if (board == null || state == null || agent == null)
+        {
+            return;
+        }
+
         state.position = transform.position;
         state.health = agent.health;
+        state.team = agent.team;
+        state.role = agent.role;
 
-        //write to board
-
-        // reading
-
-        // reading auctions and bidding
-
-        if (state.isAssigned == false)
+        if (state.isAssigned)
         {
-            var auctions = board.auctions;
-
-            foreach (Auction auction in auctions)
-            {
-                // Find the cost
-                float cost = CalculateCost(auction);
-
-                // Determine if cost of this auction is feasible and not already assigned
-                if (cost < costThreshold)
-                {
-                    // Check if already bid
-                    bool alreadyBid = false;
-
-                    foreach (Bid bid in auction.bids)
-                    {
-                        if (bid.bidderId == state.GetId())
-                        {
-                            alreadyBid = true;
-                            break;
-                        }
-                    }
-
-                    // Place bid
-                    if (!alreadyBid)
-                    {
-                        PlaceBid(auction);
-                    }
-                }
-            }
+            assignedTarget = state.target;
         }
 
-        // MULTIAGENT ADDITION: Resolve expired auctions
-        foreach (Auction auction in board.auctions.ToArray())
-        {
-            if (Time.time >= auction.creationTime + auctionDuration)
+        ProcessAuctions();
+    }
+
+
+    public void SpotEnemy(Transform enemy)
+    {
+        if (board == null || enemy == null) return;
+
+        AgentMovement enemyAgent = enemy.GetComponentInParent<AgentMovement>();
+
+        TankState enemyState;
+
+            if (enemyAgent.team == agent.team)
             {
-                if (auction.bids.Count > 0)
-                {
-                    board.HandleAuction(auction);
-                }
-
-                board.auctions.Remove(auction);
+                return;
             }
+
+            enemyState = enemyAgent.state;
+
+        board.AddEnemySighting(enemyState);
+    }
+
+    public TankState GetLatestEnemySighting(float memoryDuration)
+    {
+        if (board == null) return null;
+
+        return board.GetLatestEnemySighting(memoryDuration);
+    }
+
+
+    public void RequestHelp(Vector2 enemyPosition)
+    {
+        if (board == null || state == null) return;
+
+        if (Time.time - lastHelpRequestTime < helpRequestCooldown)
+        {
+            return;
         }
-    }
 
-    // SPOTTING ENEMIES
-    public void SpotEnemy(TankState enemy)
-    {
-        board.AddEnemySighting(enemy);
-
-        // Create an auction for the spotted enemy
-        PlaceAuction(enemy.position);
-    }
-
-    // AUCTIONS AND BIDDING
-    void PlaceAuction(Vector2 target)
-    {
-        // Prevent duplicate auctions
         foreach (Auction auction in board.auctions)
         {
-            if (auction.requester.GetId() == state.GetId() &&
-                Vector2.Distance(auction.auctionTarget, target) < 2f)
+            if (auction.requester.id == state.id && !auction.resolved)
             {
                 return;
             }
         }
 
-        Auction newAuction = new Auction(
-            board.auctions.Count, state, target);
+        PlaceAuction(enemyPosition);
 
-        board.AddAuction(newAuction);
+        lastHelpRequestTime = Time.time;
     }
 
-    void PlaceBid(Auction auction)
+    void PlaceAuction(Vector2 target)
     {
-        // board.getauction.getlist of bids
-        // Auction auction = board.auctions.Find(a => a.auctionId == auctionId);
+        Auction auction = new Auction(
+            nextAuctionID++,
+            state,
+            target
+        );
 
-        Bid bid = new Bid(state, state.GetId(), CalculateCost(auction));
+        board.AddAuction(auction);
+    }
+
+
+    void ProcessAuctions()
+    {
+        List<Auction> activeAuctions =
+            new List<Auction>(board.auctions);
+
+        foreach (Auction auction in activeAuctions)
+        {
+            if (auction.resolved)
+            {
+                continue;
+            }
+
+            if (auction.requester.id == state.id)
+            {
+                if (Time.time - auction.createdAt >= auctionDuration)
+                {
+                    Bid winner = auction.GetWinner();
+
+                    board.HandleAuction(auction);
+                }
+
+                continue;
+            }
+
+            if (state.isAssigned || agent.health < 30)
+            {
+                continue;
+            }
+
+            if (Time.time - auction.createdAt > auctionDuration)
+            {
+                continue;
+            }
+
+            bool alreadyBid = false;
+
+            foreach (Bid bid in auction.bids)
+            {
+                if (bid.bidderId == state.id)
+                {
+                    alreadyBid = true;
+                    break;
+                }
+            }
+
+            if (alreadyBid)
+            {
+                continue;
+            }
+
+            float cost = CalculateCost(auction);
+
+            if (cost <= costThreshold)
+            {
+                PlaceBid(auction, cost);
+            }
+        }
+
+        board.CleanupAuctions();
+    }
+
+    void PlaceBid(Auction auction, float cost)
+    {
+        Bid bid = new Bid(state, state.GetId(), cost);
 
         auction.bids.Add(bid);
     }
 
-    // HELPER METHODS
 
     float CalculateCost(Auction auction)
     {
-        // Calculate distance to the auction target
-        Vector2 auctionerPos = auction.auctionTarget;
-
-        float distance = Vector2.Distance(state.position, auctionerPos);
+        float distance = Vector2.Distance(
+            state.position,
+            auction.auctionTarget
+        );
 
         float healthPenalty =
-            (1f - (float)state.health / AgentMovement.MAX_HEALTH)
-            * healthModifier;
+            (1f - Mathf.Clamp01(
+                (float)state.health / AgentMovement.MAX_HEALTH
+            )) * healthModifier;
 
-        return (distance + healthPenalty) * GetRoleModifier(state.role);
+        return (distance + healthPenalty)
+            * GetRoleModifier(state.role);
     }
 
     public static float GetRoleModifier(ROLE role)
@@ -156,16 +206,24 @@ public class MultiAgent : MonoBehaviour
                 return 1.2f;
 
             case ROLE.NORMAL:
-                return 1;
+                return 1f;
 
             case ROLE.PATROL:
                 return 0.9f;
 
             case ROLE.RANGER:
-                return 1;
+                return 1f;
 
             default:
-                return 1;
+                return 1f;
+        }
+    }
+
+    void OnDestroy()
+    {
+        if (board != null && state != null)
+        {
+            board.RemoveTankState(state);
         }
     }
 }

@@ -1,12 +1,11 @@
+
 using UnityEngine;
 
 public class NormAgent : AgentMovement
 {
     private Vector2 lastKnownPosition;
-    private bool hasLastKnownPosition = false;
 
     private float enemyMemoryDuration = 3f;
-    private float lostSightTimer = 0f;
 
     private Vector2 previousPosition;
     private float stuckTimer = 0f;
@@ -16,14 +15,34 @@ public class NormAgent : AgentMovement
     private float checkInterval = 1f;
     private float stuckThreshold = 0.15f;
 
+    protected override void Awake()
+    {
+        base.Awake();
+
+        previousPosition = transform.position;
+    }
+
     protected override void AgentBehaviour()
     {
         Transform target = vision.visibleTarget;
+
+        if (target != null && IsFriendly(target))
+        {
+            target = null;
+        }
+
+        CheckIfStuck();
 
         if (health < 30)
         {
             if (target != null)
             {
+                lastKnownPosition = target.position;
+
+                agent.SpotEnemy(target);
+
+                agent.RequestHelp(target.position);
+
                 Vector2 away = (Vector2)transform.position - (Vector2)target.position;
 
                 Vector2 retreatPosition = (Vector2)transform.position + away.normalized * vision.visionRange;
@@ -42,9 +61,10 @@ public class NormAgent : AgentMovement
         if (target != null)
         {
             lastKnownPosition = target.position;
-            hasLastKnownPosition = true;
 
-            lostSightTimer = 0f;
+            agent.SpotEnemy(target);
+
+            state.isAssigned = false;
 
             rb.linearVelocity = Vector2.zero;
             rb.angularVelocity = 0f;
@@ -60,11 +80,32 @@ public class NormAgent : AgentMovement
             return;
         }
 
-        if (hasLastKnownPosition && lostSightTimer < enemyMemoryDuration)
+        if (state.isAssigned)
         {
-            lostSightTimer += Time.deltaTime;
+            if (Vector2.Distance(transform.position, state.target) > 0.5f)
+            {
+                MoveToward(state.target);
+            }
+            else
+            {
+                state.isAssigned = false;
 
-            if (Vector2.Distance(transform.position,lastKnownPosition) > 0.5f)
+                rb.linearVelocity = Vector2.zero;
+                rb.angularVelocity = 0f;
+            }
+
+            return;
+        }
+
+        TankState enemySighting = agent.GetLatestEnemySighting(enemyMemoryDuration);
+
+        if (enemySighting != null)
+        {
+            lastKnownPosition = enemySighting.position;
+
+            if (Vector2.Distance(
+                transform.position,
+                lastKnownPosition) > 0.5f)
             {
                 MoveToward(lastKnownPosition);
             }
@@ -76,8 +117,6 @@ public class NormAgent : AgentMovement
 
             return;
         }
-
-        CheckIfStuck();
 
         if (isStuck)
         {
@@ -94,13 +133,36 @@ public class NormAgent : AgentMovement
         MoveToward(waypoint);
     }
 
+    private bool IsFriendly(Transform target)
+    {
+        GameObject targetObject = target.root.gameObject;
+
+        if (GameManager.Instance != null && GameManager.Instance.AreTeammates(gameObject, targetObject))
+        {
+            return true;
+        }
+
+        AgentMovement other =
+            target.GetComponentInParent<AgentMovement>();
+
+        if (other != null)
+        {
+            return other.team == team;
+        }
+
+        return true;
+    }
+
     private void CheckIfStuck()
     {
         checkTimer += Time.deltaTime;
 
         if (checkTimer >= checkInterval)
         {
-            float distanceMoved = Vector2.Distance(transform.position, previousPosition);
+            float distanceMoved = Vector2.Distance(
+                transform.position,
+                previousPosition
+            );
 
             if (distanceMoved < stuckThreshold)
             {
