@@ -9,6 +9,12 @@ public class SceneButton : MonoBehaviour
         SceneManager.LoadScene("MainGameScene");
     }
 
+    public void UnStartGame()
+    {
+        Time.timeScale = 1f;
+        SceneManager.LoadScene("TitleScene");
+    }
+
     public void QuitGame()
     {
         Application.Quit();

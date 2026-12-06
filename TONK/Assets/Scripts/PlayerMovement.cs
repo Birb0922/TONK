@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
 public class PlayerMovement : MonoBehaviour, IDamageable
@@ -17,11 +18,14 @@ public class PlayerMovement : MonoBehaviour, IDamageable
     public Transform firingpoint;
     public BoxCollider2D hitbox;
     private Camera mainCamera;
+    public GameObject menu;
 
     private Vector2 moveInput;
     private Vector2 turnInput;
     private Vector2 rotateInput;
     private Vector2 direction;
+    private bool isDead = false;
+    private bool menuUp = false;
 
 
     void shoot()
@@ -33,26 +37,54 @@ public class PlayerMovement : MonoBehaviour, IDamageable
 
     public void OnHit(int damage)
     {
+        if (isDead) return;
+
         health -= damage;
 
         if (health <= 0)
         {
-            Destroy(gameObject);
+            isDead = true;
+
+            moveInput = Vector2.zero;
+            turnInput = Vector2.zero;
+
+            rb.linearVelocity = Vector2.zero;
+            rb.angularVelocity = 0f;
+
+            rb.simulated = false;
+
+            hitbox.enabled = false;
         }
     }
 
     void Start()
     {
+        menu.SetActive(false);
         mainCamera = Camera.main;
     }
 
     void Update()
     {
-        if (InputSystem.actions["Shoot"].WasPressedThisFrame() && firerate <= 0)
+        if (InputSystem.actions["Shoot"].WasPressedThisFrame() && firerate <= 0 && !isDead)
         {
             shoot();
             firerate = tbs;
         }
+        if (InputSystem.actions["Cancel"].WasPressedThisFrame())
+        {
+            menuUp = !menuUp;
+
+            if (menuUp){
+                menu.SetActive(true);
+                Time.timeScale = 0f;
+            }
+            else if (!menuUp)
+            {
+                menu.SetActive(false);
+                Time.timeScale = 1f;
+            }
+        }
+
         moveInput = InputSystem.actions["Move"].ReadValue<Vector2>();
         turnInput = InputSystem.actions["Turn"].ReadValue<Vector2>();
         rotateInput = mainCamera.ScreenToWorldPoint(InputSystem.actions["Look"].ReadValue<Vector2>());
@@ -70,6 +102,8 @@ public class PlayerMovement : MonoBehaviour, IDamageable
 
     void FixedUpdate()
     {
+        if (isDead) return;
+
         float rot = -turnInput.x * rotationSpeed * Time.fixedDeltaTime;
         rb.MoveRotation(rb.rotation + rot);
 

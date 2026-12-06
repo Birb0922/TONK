@@ -1,57 +1,39 @@
-
 using UnityEngine;
 
 public class NormAgent : AgentMovement
 {
     private Vector2 lastKnownPosition;
-    private bool searching = false;
+    private bool hasLastKnownPosition = false;
+
+    private float enemyMemoryDuration = 3f;
+    private float lostSightTimer = 0f;
 
     private Vector2 previousPosition;
     private float stuckTimer = 0f;
     private float checkTimer = 0f;
     private bool isStuck = false;
 
-    private Vector2 attackPosition;
-    private Vector2 attackTargetPosition;
-    private bool hasAttackPosition = false;
-
     private float checkInterval = 1f;
     private float stuckThreshold = 0.15f;
-    private float attackDistance = 10f;
-
-    // MULTIAGENT SYSTEM
-    private MultiAgent multiAgent;
-    private int reportedEnemyId = -1;
 
     protected override void AgentBehaviour()
     {
-        // Initialize MultiAgent
-        if (multiAgent == null)
-        {
-            multiAgent = GetComponent<MultiAgent>();
-        }
-
         Transform target = vision.visibleTarget;
-
-        CheckIfStuck();
 
         if (health < 30)
         {
-            hasAttackPosition = false;
-
             if (target != null)
             {
-                Vector2 away = (Vector2)transform.position
-                    - (Vector2)target.position;
+                Vector2 away = (Vector2)transform.position - (Vector2)target.position;
 
-                Vector2 retreatPosition = (Vector2)transform.position
-                    + away.normalized * vision.visionRange;
+                Vector2 retreatPosition = (Vector2)transform.position + away.normalized * vision.visionRange;
 
                 MoveToward(retreatPosition);
             }
             else
             {
-                MoveToward(lastKnownPosition);
+                rb.linearVelocity = Vector2.zero;
+                rb.angularVelocity = 0f;
             }
 
             return;
@@ -60,77 +42,42 @@ public class NormAgent : AgentMovement
         if (target != null)
         {
             lastKnownPosition = target.position;
+            hasLastKnownPosition = true;
 
-            // MULTIAGENT: Share spotted enemy with teammates
-            MultiAgent enemyAgent = target.GetComponent<MultiAgent>();
+            lostSightTimer = 0f;
 
-            if (enemyAgent != null && enemyAgent.state != null &&
-                multiAgent != null)
-            {
-                enemyAgent.state.position = target.position;
-
-                if (reportedEnemyId != enemyAgent.state.GetId())
-                {
-                    multiAgent.SpotEnemy(enemyAgent.state);
-                    reportedEnemyId = enemyAgent.state.GetId();
-                }
-            }
+            rb.linearVelocity = Vector2.zero;
+            rb.angularVelocity = 0f;
 
             AimAt(target.position);
             ShootAt(target.position);
 
-            if (!hasAttackPosition ||
-                Vector2.Distance(attackTargetPosition, target.position) > 4f)
-            {
-                ChooseAttackPosition(target.position);
-                attackTargetPosition = target.position;
-            }
+            stuckTimer = 0f;
+            checkTimer = 0f;
+            isStuck = false;
+            previousPosition = transform.position;
 
-            if (isStuck)
-            {
-                ChooseAttackPosition(target.position);
-                attackTargetPosition = target.position;
-                isStuck = false;
-            }
-
-            MoveToward(attackPosition);
             return;
         }
 
-        // Reset enemy reporting when target is lost
-        reportedEnemyId = -1;
-
-        hasAttackPosition = false;
-
-        // MULTIAGENT: Check for assigned target
-        if (multiAgent != null && multiAgent.state != null)
+        if (hasLastKnownPosition && lostSightTimer < enemyMemoryDuration)
         {
-            if (multiAgent.state.isAssigned)
+            lostSightTimer += Time.deltaTime;
+
+            if (Vector2.Distance(transform.position,lastKnownPosition) > 0.5f)
             {
-                MoveToward(multiAgent.state.target);
-
-                if (Vector2.Distance(transform.position,
-                    multiAgent.state.target) < 1f)
-                {
-                    multiAgent.state.isAssigned = false;
-                }
-
-                return;
+                MoveToward(lastKnownPosition);
             }
+            else
+            {
+                rb.linearVelocity = Vector2.zero;
+                rb.angularVelocity = 0f;
+            }
+
+            return;
         }
 
-        // MULTIAGENT: Check for shared enemy sightings
-        if (multiAgent != null && multiAgent.board != null)
-        {
-            if (multiAgent.board.enemySightings.Count > 0)
-            {
-                TankState enemy =
-                    multiAgent.board.enemySightings[0];
-
-                lastKnownPosition = enemy.position;
-                searching = true;
-            }
-        }
+        CheckIfStuck();
 
         if (isStuck)
         {
@@ -139,21 +86,7 @@ public class NormAgent : AgentMovement
             isStuck = false;
         }
 
-        if (searching)
-        {
-            MoveToward(lastKnownPosition);
-
-            if (Vector2.Distance(transform.position,
-                lastKnownPosition) < 0.5f)
-            {
-                searching = false;
-            }
-
-            return;
-        }
-
-        if (!hasWaypoint ||
-            Vector2.Distance(transform.position, waypoint) < 0.5f)
+        if (!hasWaypoint || Vector2.Distance(transform.position, waypoint) < 0.5f)
         {
             FindWaypoint();
         }
@@ -167,8 +100,7 @@ public class NormAgent : AgentMovement
 
         if (checkTimer >= checkInterval)
         {
-            float distanceMoved = Vector2.Distance(
-                transform.position, previousPosition);
+            float distanceMoved = Vector2.Distance(transform.position, previousPosition);
 
             if (distanceMoved < stuckThreshold)
             {
@@ -188,16 +120,5 @@ public class NormAgent : AgentMovement
             previousPosition = transform.position;
             checkTimer = 0f;
         }
-    }
-
-    private void ChooseAttackPosition(Vector2 targetPosition)
-    {
-        Vector2 awayFromTarget = (rb.position - targetPosition).normalized;
-
-        float angleOffset = Random.Range(-35f, 35f);
-        Vector2 direction = Quaternion.Euler(0f, 0f, angleOffset) * awayFromTarget;
-
-        attackPosition = targetPosition + direction * attackDistance;
-        hasAttackPosition = true;
     }
 }
