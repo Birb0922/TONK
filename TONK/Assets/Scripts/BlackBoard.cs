@@ -223,5 +223,6 @@ public enum ROLE
     DEFENSE,
     NORMAL,
     RANGER,
-    PATROL
+    PATROL,
+    PLAYER
 }

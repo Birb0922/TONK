@@ -130,7 +130,7 @@ public class DefAgent : AgentMovement
 
         if (other != null && other.state != null && agent != null && agent.board != null)
         {
-            return GameManager.Instance.AreTeammates(gameObject, t.gameObject);
+            return !GameManager.Instance.AreTeammates(gameObject, t.gameObject);
         }
 
         // Not a blackboard tank (e.g. the player): fall back to the manual list.

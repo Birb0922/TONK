@@ -3,23 +3,27 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
-public class PlayerMovement : MonoBehaviour, IDamageable
+public class PlayerMovement : AgentMovement, IDamageable
 {
+    /*
     public int health = 100;
-    public float moveSpeed = 5f;
+    float moveSpeed = 5f;
     public float rotationSpeed = 180f;
-    public float firerate;
-    public float tbs;
+    
     public float bulletspeed = 1f;
 
     public Rigidbody2D rb;
     public GameObject spinny;
     public GameObject bulletfab;
     public Transform firingpoint;
+    */
+    public float firerate;
+    public float tbs;
     public BoxCollider2D hitbox;
+    
     private Camera mainCamera;
     public GameObject menu;
-
+    public HealthBarBehavior healthBar;
     private Vector2 moveInput;
     private Vector2 turnInput;
     private Vector2 rotateInput;
@@ -27,7 +31,14 @@ public class PlayerMovement : MonoBehaviour, IDamageable
     private bool isDead = false;
     private bool menuUp = false;
 
+    
+    
 
+    public void AgentMovement()
+    {
+        // do nothing lol
+        return;
+    }
     void shoot()
     {
         GameObject bullet = Instantiate(bulletfab, firingpoint.position, spinny.transform.rotation);
@@ -35,12 +46,15 @@ public class PlayerMovement : MonoBehaviour, IDamageable
         brb.linearVelocity = direction.normalized * bulletspeed;
     }
 
-    public void OnHit(int damage)
+    public override void OnHit(int damage)
     {
         if (isDead) return;
 
         health -= damage;
 
+        healthBar.SetHealth(health, 100);
+
+        Debug.Log("health:" + health);
         if (health <= 0)
         {
             GameManager.Instance.PlayerDied();
@@ -56,16 +70,22 @@ public class PlayerMovement : MonoBehaviour, IDamageable
             rb.simulated = false;
 
             hitbox.enabled = false;
+
+            Destroy(gameObject);
         }
     }
-
+    
     void Start()
     {
         menu.SetActive(false);
         mainCamera = Camera.main;
+
+        healthBar.SetHealth(health, 100);
+
+        rb.interpolation = RigidbodyInterpolation2D.Interpolate;
     }
 
-    void Update()
+    protected override void Update()
     {
         if (InputSystem.actions["Shoot"].WasPressedThisFrame() && firerate <= 0 && !isDead)
         {
@@ -100,6 +120,10 @@ public class PlayerMovement : MonoBehaviour, IDamageable
         {
             firerate -= Time.deltaTime;
         }
+
+        // Pass info to AgentMovement script so MultiAgent will run
+
+        
     }
 
     void FixedUpdate()
@@ -114,5 +138,10 @@ public class PlayerMovement : MonoBehaviour, IDamageable
 
         float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
         spinny.transform.rotation = Quaternion.Euler(0, 0, angle - 90f);
+    }
+
+    protected override void AgentBehaviour()
+    {
+        throw new System.NotImplementedException();
     }
 }

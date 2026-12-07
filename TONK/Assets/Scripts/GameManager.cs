@@ -1,5 +1,6 @@
 
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 public class GameManager : MonoBehaviour
@@ -8,6 +9,10 @@ public class GameManager : MonoBehaviour
 
     public List<GameObject> tankTypes;
     public GameObject player;
+
+    [Header("UI")]
+    public GameObject menu;
+    public GameObject endScreen;
 
     public List<Transform> spawnpointsA;
     public List<Transform> spawnpointsB;
@@ -76,6 +81,14 @@ public class GameManager : MonoBehaviour
                 {
                     ma.board = blackBoardA;
                 }
+
+
+                PlayerMovement plMovement = playerInstance.GetComponent<PlayerMovement>();
+
+                if (plMovement != null)
+                {
+                    plMovement.menu = menu;
+                }
             }
         }
 
@@ -139,8 +152,17 @@ public class GameManager : MonoBehaviour
 
         if (teamA.Count == 0 || teamB.Count == 0)
         {
-            EndGame();
+            if (teamA.Count <= teamB.Count)
+            {
+                EndGame(false);
+            }
+            else if (teamA.Count > teamB.Count)
+            {
+                EndGame(true);
+            }
         }
+
+        
     }
 
     public bool AreTeammates(GameObject first, GameObject second)
@@ -171,13 +193,20 @@ public class GameManager : MonoBehaviour
 
         if (tank == playerInstance)
         {
-            EndGame();
+            EndGame(false);
             return;
         }
 
         if (teamA.Count == 0 || teamB.Count == 0)
         {
-            EndGame();
+            if (teamA.Count <= teamB.Count)
+            {
+                EndGame(false);
+            }
+            else if (teamA.Count > teamB.Count)
+            {
+                EndGame(true);
+            }
         }
     }
 
@@ -189,14 +218,32 @@ public class GameManager : MonoBehaviour
             playerInstance = null;
         }
 
-        EndGame();
+        EndGame(false);
     }
 
-    public void EndGame()
+    public void EndGame(bool isWin)
     {
         if (gameEnded) return;
 
         gameEnded = true;
+
+        TextMeshProUGUI panelText = endScreen.GetComponentInChildren<TextMeshProUGUI>();
+
+        if (panelText != null)
+        {
+            if (isWin)
+            {
+                panelText.text = "TONK is Win!!11!1!";
+            } else
+            {
+                panelText.text = "TONK is Lose :(((";
+            }
+        }
+
+        if (!endScreen.activeSelf)
+        {
+            endScreen.SetActive(true);
+        }
 
         Time.timeScale = 0f;
     }
