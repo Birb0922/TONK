@@ -27,6 +27,25 @@ public class Bullet : MonoBehaviour
         Destroy(gameObject);
     }
 
+    private void OnTriggerEnter2D(Collider2D collision)
+    {
+        IDamageable damageable = collision.gameObject.GetComponent<IDamageable>();
+
+        if (damageable != null)
+        {
+            AgentMovement agent = collision.gameObject.GetComponent<AgentMovement>();
+            if (agent != null && agent.team != team)
+            {
+                damageable.OnHit(damage);
+            }
+            else
+            {
+                return; // Dont break a bullet if it hits a teammate
+            }
+        }
+
+        Destroy(gameObject);
+    }
     // Update is called once per frame
     void Update()
     {

@@ -107,6 +107,8 @@ public class MultiAgent : MonoBehaviour
         );
 
         board.AddAuction(auction);
+
+        Debug.Log("auction has been created");
     }
 
 
@@ -213,7 +215,8 @@ public class MultiAgent : MonoBehaviour
 
             case ROLE.RANGER:
                 return 1f;
-
+            case ROLE.PLAYER: // player should not place bids
+                return Mathf.Infinity;
             default:
                 return 1f;
         }

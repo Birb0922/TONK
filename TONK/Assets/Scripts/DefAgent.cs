@@ -86,10 +86,6 @@ public class DefAgent : AgentMovement
 
 
         }
-        if (teammates != null)
-        {
-
-        }
     }
 
     public void SenseEnemies()
@@ -242,9 +238,8 @@ public class DefAgent : AgentMovement
         if (GetNearestThreat(teammateToDefendPos, 10, out threat))
         {
             // Cover position: on the far side of the ally from the threat.
-            // (This is the original math. Flip the sign to stand between them.)
-            Vector2 threatToAlly = teammateToDefendPos - threat;
-            destination = teammateToDefendPos + threatToAlly.normalized * 4;
+            Vector2 threatToAlly = teammateToDefendPos + threat;
+            destination = teammateToDefendPos + threatToAlly.normalized * 3;
         }
         else
         {

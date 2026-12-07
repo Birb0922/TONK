@@ -110,6 +110,7 @@ public class BlackBoard
         {
             winner.bidder.target = auction.auctionTarget;
             winner.bidder.isAssigned = true;
+            Debug.Log("Bidder" + winner.bidder.role + " was assigned.");
         }
 
         auction.resolved = true;
