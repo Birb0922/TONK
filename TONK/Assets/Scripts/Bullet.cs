@@ -5,13 +5,23 @@ public class Bullet : MonoBehaviour
     public float lifeTime = 5f;
     public int damage = 10;
 
+    public int team;
+
     private void OnCollisionEnter2D(Collision2D collision)
     {
         IDamageable damageable = collision.collider.GetComponent<IDamageable>();
 
         if (damageable != null)
         {
-            damageable.OnHit(damage);
+            AgentMovement agent = collision.collider.GetComponent<AgentMovement>();
+            if (agent != null && team != 0 && agent.team != team)
+            {
+                damageable.OnHit(damage);
+            }
+            else
+            {
+                return; // Dont break a bullet if it hits a teammate
+            }
         }
 
         Destroy(gameObject);

@@ -3,26 +3,33 @@ using UnityEngine.UI;
 
 public class HealthBarBehavior : MonoBehaviour
 {
-    public Slider slider;
     public Color low;
     public Color high;
     public Vector3 offset;
 
+    public Image foreground;
+    public Image background;
+
     private void LateUpdate()
     {
-        slider.transform.position = Camera.main.WorldToScreenPoint(transform.parent.parent.position + offset);
+        transform.rotation = Quaternion.identity;
+
+        transform.position = transform.parent.position + new Vector3(0, 0.75f, 0);
     }
 
     public void SetHealth(float health, float maxHealth)
     {
-        slider.gameObject.SetActive(health < maxHealth);
-
-        slider.maxValue = maxHealth;
-        slider.value = health;
-        
-
-        slider.fillRect.GetComponentInChildren<Image>().color = Color.Lerp(low, high, slider.normalizedValue);
+        if (this == null || foreground == null) return;
 
         
+        foreground.gameObject.SetActive(health < maxHealth);
+        background.gameObject.SetActive(health < maxHealth);
+        
+
+        float normalized = Mathf.Clamp01(health/ maxHealth);
+
+        foreground.fillAmount = normalized;
+        foreground.color = Color.Lerp(low, high, normalized);
+
     }
 }

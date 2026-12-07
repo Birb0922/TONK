@@ -23,7 +23,6 @@ public class PlayerMovement : AgentMovement, IDamageable
     
     private Camera mainCamera;
     public GameObject menu;
-    public HealthBarBehavior healthBar;
     private Vector2 moveInput;
     private Vector2 turnInput;
     private Vector2 rotateInput;
@@ -54,7 +53,6 @@ public class PlayerMovement : AgentMovement, IDamageable
 
         healthBar.SetHealth(health, 100);
 
-        Debug.Log("health:" + health);
         if (health <= 0)
         {
             GameManager.Instance.PlayerDied();
@@ -71,16 +69,21 @@ public class PlayerMovement : AgentMovement, IDamageable
 
             hitbox.enabled = false;
 
+            healthBar.gameObject.SetActive(false);
+
             Destroy(gameObject);
         }
     }
     
-    void Start()
+    protected override void Start()
     {
+        base.Start();
         menu.SetActive(false);
         mainCamera = Camera.main;
 
-        healthBar.SetHealth(health, 100);
+        
+
+
 
         rb.interpolation = RigidbodyInterpolation2D.Interpolate;
     }

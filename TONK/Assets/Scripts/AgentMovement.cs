@@ -27,6 +27,8 @@ public abstract class AgentMovement : MonoBehaviour, IDamageable
     public Transform firingpoint;
     public VisionSensor vision;
 
+    public HealthBarBehavior healthBar;
+
     protected Collider2D bodyCollider;
     private ContactFilter2D obstacleFilter;
     private RaycastHit2D[] obstacleHits = new RaycastHit2D[5];
@@ -55,6 +57,10 @@ public abstract class AgentMovement : MonoBehaviour, IDamageable
         }
     }
 
+    protected virtual void Start()
+    {
+        healthBar.SetHealth(health, 100);
+    }
     protected virtual void Update()
     {
         if (fireTimer > 0)
@@ -172,6 +178,9 @@ public abstract class AgentMovement : MonoBehaviour, IDamageable
         );
 
         Rigidbody2D bulletRb = bullet.GetComponent<Rigidbody2D>();
+        Bullet b = bullet.GetComponent<Bullet>();
+
+        b.team = team;
 
         bulletRb.linearVelocity =
             direction.normalized * bulletspeed;
@@ -220,12 +229,18 @@ public abstract class AgentMovement : MonoBehaviour, IDamageable
     {
         health -= damage;
 
+        if (healthBar != null)
+        {
+            healthBar.SetHealth(health, MAX_HEALTH);
+        }
         if (health <= 0)
         {
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.RemoveTank(gameObject);
             }
+
+            healthBar.enabled = false;
 
             Destroy(gameObject);
         }
