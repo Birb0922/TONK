@@ -27,6 +27,16 @@ public class RoutePatrolAgent : AgentMovement
     [Header("Combat")]
     public bool shootAtVisibleEnemies = true;
 
+    //  Stuck Detection
+    [Header("Stuck Detection")]
+    public float stuckCheckInterval = 1f;
+    public float stuckMovementThreshold = 0.15f;
+    public float stuckTimeLimit = 2f;
+
+    private Vector2 previousPosition;
+    private float stuckTimer = 0f;
+    private float checkTimer = 0f;
+
     public PatrolState currentState = PatrolState.Patrol;
 
     private int currentPointIndex = 0;
@@ -39,6 +49,8 @@ public class RoutePatrolAgent : AgentMovement
     protected override void Awake()
     {
         base.Awake();
+
+        previousPosition = transform.position;
 
         if (patrolPoints == null || patrolPoints.Length == 0)
         {
@@ -55,7 +67,7 @@ public class RoutePatrolAgent : AgentMovement
             ? vision.visibleTarget
             : null;
 
-        // ENEMY VISIBLE: record its position and engage.
+        // ENEMY VISIBLE
         if (target != null)
         {
             lastKnownPosition = target.position;
@@ -71,11 +83,10 @@ public class RoutePatrolAgent : AgentMovement
                 ShootAt(target.position);
             }
 
-            // Hold position while engaging.
             return;
         }
 
-        // ENEMY LOST: investigate its last known position.
+        // ENEMY LOST
         if (wasEngaging)
         {
             wasEngaging = false;
@@ -122,6 +133,21 @@ public class RoutePatrolAgent : AgentMovement
             return;
         }
 
+        // NEW: Check whether the tank is stuck.
+        if (CheckIfStuck())
+        {
+            Debug.Log(name + " is stuck! Moving to next waypoint.");
+
+            AdvanceToNextPoint();
+
+            currentState = PatrolState.Patrol;
+            pauseTimer = 0f;
+
+            ResetStuckDetection();
+
+            return;
+        }
+
         float distance = Vector2.Distance(
             rb.position,
             point.position
@@ -131,6 +157,7 @@ public class RoutePatrolAgent : AgentMovement
         {
             currentState = PatrolState.Pausing;
             pauseTimer = 0f;
+            ResetStuckDetection();
             return;
         }
 
@@ -145,6 +172,7 @@ public class RoutePatrolAgent : AgentMovement
         {
             AdvanceToNextPoint();
             currentState = PatrolState.Patrol;
+            ResetStuckDetection();
         }
     }
 
@@ -193,7 +221,6 @@ public class RoutePatrolAgent : AgentMovement
             return;
         }
 
-        // Reached the last known enemy position.
         pauseTimer += Time.deltaTime;
 
         if (pauseTimer >= investigationPause)
@@ -201,11 +228,51 @@ public class RoutePatrolAgent : AgentMovement
             hasLastKnownPosition = false;
             pauseTimer = 0f;
             currentState = PatrolState.Patrol;
+            ResetStuckDetection();
         }
     }
 
-    // Call this from another script when something suspicious
-    // is detected at a location.
+    // NEW: Detects whether the tank has stopped moving.
+    private bool CheckIfStuck()
+    {
+        checkTimer += Time.deltaTime;
+
+        if (checkTimer >= stuckCheckInterval)
+        {
+            float distanceMoved = Vector2.Distance(
+                transform.position,
+                previousPosition
+            );
+
+            if (distanceMoved < stuckMovementThreshold)
+            {
+                stuckTimer += checkTimer;
+            }
+            else
+            {
+                stuckTimer = 0f;
+            }
+
+            previousPosition = transform.position;
+            checkTimer = 0f;
+
+            if (stuckTimer >= stuckTimeLimit)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // NEW: Reset stuck detection when changing behavior.
+    private void ResetStuckDetection()
+    {
+        stuckTimer = 0f;
+        checkTimer = 0f;
+        previousPosition = transform.position;
+    }
+
     public void InvestigatePosition(Vector2 position)
     {
         lastKnownPosition = position;
@@ -213,13 +280,16 @@ public class RoutePatrolAgent : AgentMovement
         wasEngaging = false;
         pauseTimer = 0f;
         currentState = PatrolState.Investigate;
+
+        ResetStuckDetection();
     }
 
-    // Useful for testing patrol behavior from another script.
     public void ResumePatrol()
     {
         wasEngaging = false;
         pauseTimer = 0f;
         currentState = PatrolState.Patrol;
+
+        ResetStuckDetection();
     }
 }
