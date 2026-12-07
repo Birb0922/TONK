@@ -150,8 +150,10 @@ MonoBehaviour:
     position: {x: 0, y: 0}
     health: 0
     role: 0
+    team: 0
     target: {x: 0, y: 0}
     isAssigned: 0
+    lastSeenTime: 0
   agent: {fileID: 0}
   role: 3
   team: 0
@@ -171,6 +173,9 @@ MonoBehaviour:
   bulletfab: {fileID: 6547913411148519154, guid: ae73aa733322b724e9016993b7f7370a, type: 3}
   firingpoint: {fileID: 927839409939993983}
   vision: {fileID: 5424380530353920807}
+  preferredRange: 7
+  minRange: 4.5
+  retreatHealth: 30
 --- !u!114 &5424380530353920807
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -183,7 +188,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aaa0845d9b62b3840a6f6325f59800f2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Vision
-  visionRange: 5
+  visionRange: 12
   visionAngle: 65
   rayCount: 60
   tankMask:
@@ -394,8 +399,10 @@ MonoBehaviour:
     position: {x: 0, y: 0}
     health: 0
     role: 3
+    team: 0
     target: {x: 0, y: 0}
     isAssigned: 0
+    lastSeenTime: 0
   board:
     tankStates: []
     enemySightings: []
@@ -405,6 +412,7 @@ MonoBehaviour:
   costThreshold: 0
   healthModifier: 0
   auctionDuration: 2
+  helpRequestCooldown: 5
 --- !u!1 &3250485181957836171
 GameObject:
   m_ObjectHideFlags: 0
