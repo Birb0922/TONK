@@ -130,7 +130,7 @@ public class DefAgent : AgentMovement
 
         if (other != null && other.state != null && agent != null && agent.board != null)
         {
-            return !agent.board.IsOnTeam(other.state.GetId());
+            return GameManager.Instance.AreTeammates(gameObject, t.gameObject);
         }
 
         // Not a blackboard tank (e.g. the player): fall back to the manual list.
@@ -143,11 +143,11 @@ public class DefAgent : AgentMovement
         MultiAgent enemyAgent = enemy.GetComponent<MultiAgent>();
         if (enemyAgent == null || enemyAgent.state == null) return;   // e.g. the player
 
-        enemyAgent.state.position = enemy.position;
+        enemyAgent.state.position = enemy.transform.position;
 
         if (reportedEnemyId != enemyAgent.state.GetId())
         {
-            agent.SpotEnemy(enemyAgent.state);
+            agent.SpotEnemy(enemy);
             reportedEnemyId = enemyAgent.state.GetId();
         }
     }

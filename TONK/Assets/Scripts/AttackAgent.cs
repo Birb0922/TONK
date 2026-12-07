@@ -200,7 +200,7 @@ public class AttackAgent : AgentMovement
 
         if (reportedEnemyId != enemyAgent.state.GetId() || needBackup)
         {
-            multiAgent.SpotEnemy(enemyAgent.state);
+            multiAgent.SpotEnemy(target);
             reportedEnemyId = enemyAgent.state.GetId();
 
             if (needBackup)
