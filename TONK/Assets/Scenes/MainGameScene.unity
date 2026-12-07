@@ -425,7 +425,8 @@ MonoBehaviour:
   - {fileID: 596596933}
   - {fileID: 38056763}
   - {fileID: 938951001}
-  teamA: []
+  teamA:
+  - {fileID: 1837535785}
   blackBoardA:
     tankStates: []
     enemySightings: []
@@ -4124,11 +4125,11 @@ PrefabInstance:
       objectReference: {fileID: 1344034141}
     - target: {fileID: 6080363573986953201, guid: 060e934c205ce9748a720b38caa0d2db, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -14.13
+      value: -10.17
       objectReference: {fileID: 0}
     - target: {fileID: 6080363573986953201, guid: 060e934c205ce9748a720b38caa0d2db, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -8.13
+      value: -8.94
       objectReference: {fileID: 0}
     - target: {fileID: 6080363573986953201, guid: 060e934c205ce9748a720b38caa0d2db, type: 3}
       propertyPath: m_LocalPosition.z
@@ -22430,6 +22431,11 @@ CanvasRenderer:
 Transform:
   m_CorrespondingSourceObject: {fileID: 8262700778734926835, guid: d33148f0dfefcca458e58b12f1969035, type: 3}
   m_PrefabInstance: {fileID: 1167975843}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1837535785 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1924684296050996084, guid: 060e934c205ce9748a720b38caa0d2db, type: 3}
+  m_PrefabInstance: {fileID: 400268401}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &1837674974 stripped
 Transform:

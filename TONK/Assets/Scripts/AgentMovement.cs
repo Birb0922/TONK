@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 public abstract class AgentMovement : MonoBehaviour, IDamageable
@@ -25,6 +26,7 @@ public abstract class AgentMovement : MonoBehaviour, IDamageable
     public GameObject bulletfab;
     public Transform firingpoint;
     public VisionSensor vision;
+
     protected Collider2D bodyCollider;
     private ContactFilter2D obstacleFilter;
     private RaycastHit2D[] obstacleHits = new RaycastHit2D[5];
@@ -43,10 +45,14 @@ public abstract class AgentMovement : MonoBehaviour, IDamageable
         obstacleFilter.useTriggers = false;
 
         state = new TankState(transform.position, health, role);
+        state.team = team;
 
         agent = GetComponent<MultiAgent>();
 
-        agent.state = state;
+        if (agent != null)
+        {
+            agent.state = state;
+        }
     }
 
     protected virtual void Update()
@@ -57,7 +63,6 @@ public abstract class AgentMovement : MonoBehaviour, IDamageable
         }
 
         AgentBehaviour();
-
         UpdateState();
     }
 
@@ -65,19 +70,27 @@ public abstract class AgentMovement : MonoBehaviour, IDamageable
     {
         state.position = transform.position;
         state.health = health;
+        state.team = team;
     }
+
     protected abstract void AgentBehaviour();
 
     protected void MoveForward(float amount)
     {
         Vector2 movement = (Vector2)transform.up * amount * moveSpeed;
 
-        rb.MovePosition(rb.position + movement * Time.fixedDeltaTime);
+        rb.MovePosition(
+            rb.position + movement * Time.fixedDeltaTime
+        );
     }
 
     protected void Turn(float angle)
     {
-        float turn = Mathf.Clamp(angle, -rotationSpeed * Time.fixedDeltaTime, rotationSpeed * Time.fixedDeltaTime);
+        float turn = Mathf.Clamp(
+            angle,
+            -rotationSpeed * Time.fixedDeltaTime,
+            rotationSpeed * Time.fixedDeltaTime
+        );
 
         rb.MoveRotation(rb.rotation + turn);
     }
@@ -91,8 +104,8 @@ public abstract class AgentMovement : MonoBehaviour, IDamageable
             return;
         }
 
-        float targetAngle = Mathf.Atan2(direction.y, direction.x)
-            * Mathf.Rad2Deg - 90f;
+        float targetAngle =
+            Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f;
 
         float angle = Mathf.DeltaAngle(rb.rotation, targetAngle);
 
@@ -109,8 +122,8 @@ public abstract class AgentMovement : MonoBehaviour, IDamageable
             return;
         }
 
-        Vector2 movement = (Vector2)transform.up
-            * moveSpeed * Time.fixedDeltaTime;
+        Vector2 movement =
+            (Vector2)transform.up * moveSpeed * Time.fixedDeltaTime;
 
         float distance = movement.magnitude;
 
@@ -136,7 +149,8 @@ public abstract class AgentMovement : MonoBehaviour, IDamageable
     {
         Vector2 direction = position - rb.position;
 
-        float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+        float angle =
+            Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
 
         spinny.rotation = Quaternion.Euler(0, 0, angle - 90f);
     }
@@ -148,33 +162,48 @@ public abstract class AgentMovement : MonoBehaviour, IDamageable
             return;
         }
 
-        Vector2 direction = position - (Vector2) firingpoint.position;
+        Vector2 direction =
+            position - (Vector2)firingpoint.position;
 
-        GameObject bullet = Instantiate(bulletfab, firingpoint.position, spinny.rotation);
+        GameObject bullet = Instantiate(
+            bulletfab,
+            firingpoint.position,
+            spinny.rotation
+        );
 
         Rigidbody2D bulletRb = bullet.GetComponent<Rigidbody2D>();
 
-        bulletRb.linearVelocity = direction.normalized * bulletspeed;
+        bulletRb.linearVelocity =
+            direction.normalized * bulletspeed;
 
         fireTimer = fireCooldown;
     }
+
     protected void FindWaypoint()
     {
         for (int i = 0; i < 20; i++)
         {
             float angle = Random.Range(0f, 360f);
-            float distance = Random.Range(visionRange * 0.7f, visionRange);
+            float distance = Random.Range(
+                visionRange * 0.7f,
+                visionRange
+            );
 
-            Vector2 offset = new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad));
+            Vector2 offset = new Vector2(
+                Mathf.Cos(angle * Mathf.Deg2Rad),
+                Mathf.Sin(angle * Mathf.Deg2Rad)
+            );
 
             Vector2 candidate = rb.position + offset * distance;
 
-            if (Physics2D.OverlapCircle(candidate, 0.5f, obstacleMask) != null)
+            if (Physics2D.OverlapCircle(
+                candidate, 0.5f, obstacleMask) != null)
             {
                 continue;
             }
 
-            if (Physics2D.Linecast(rb.position, candidate, obstacleMask))
+            if (Physics2D.Linecast(
+                rb.position, candidate, obstacleMask))
             {
                 continue;
             }
@@ -191,10 +220,13 @@ public abstract class AgentMovement : MonoBehaviour, IDamageable
     {
         health -= damage;
 
-
-
         if (health <= 0)
         {
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.RemoveTank(gameObject);
+            }
+
             Destroy(gameObject);
         }
     }
